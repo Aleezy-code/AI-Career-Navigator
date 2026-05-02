@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Results | AI Career Navigator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            --accent-purple: #8b5cf6;
+            --dark-blue: #1e293b;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--dark-blue);
+            min-height: 100vh;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 50px;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .navbar h2 { font-size: 20px; color: var(--accent-purple); margin: 0; }
+        .navbar a { text-decoration: none; color: #64748b; margin-left: 20px; font-weight: 500; font-size: 14px; }
+
+        .hero {
+            text-align: center;
+            padding: 50px 20px;
+            background: var(--dark-blue);
+            color: white;
+        }
+
+        .hero h1 { font-size: 32px; margin-bottom: 10px; }
+
+        /* GRID SYSTEM */
+        .container {
+            max-width: 1200px;
+            margin: -40px auto 40px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+
+        .card h3 {
+            font-size: 18px;
+            margin-top: 0;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--accent-purple);
+        }
+
+        /* LIST STYLING */
+        ul { list-style: none; padding: 0; margin: 0; }
+        
+        .skill-tag {
+            display: inline-block;
+            background: #f1f5f9;
+            color: #475569;
+            padding: 6px 15px;
+            border-radius: 20px;
+            margin: 5px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .job-item {
+            padding: 12px;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .job-item:last-child { border-bottom: none; }
+        
+        .score-pill {
+            background: #10b981;
+            color: white;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        /* CHART BOX */
+        .chart-box {
+            grid-column: 1 / -1;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+
+        #suggestions { font-size: 14px; line-height: 1.6; color: #475569; }
+
+        .btn-action {
+            display: inline-block;
+            margin-top: 20px;
+            background: var(--accent-purple);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .btn-action:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(139, 92, 246, 0.3); }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+  <h2>🚀 AI Navigator</h2>
+  <div>
+    <a href="/dashboard">Dashboard</a>
+    <a href="/upload">New Analysis</a>
+    <a href="javascript:localStorage.clear(); window.location='/login';">Logout</a>
+  </div>
+</div>
+
+<div class="hero">
+    <h1>Your Career Report Card 🎯</h1>
+    <p>AI has processed your resume successfully</p>
+</div>
+
+<div class="container">
+
+    <div class="card">
+        <h3>🧠 Key Skills Identified</h3>
+        <div id="skills-container"></div>
+    </div>
+
+    <div class="card">
+        <h3>💼 Top Job Matches</h3>
+        <ul id="jobs-list"></ul>
+    </div>
+
+    <div class="card">
+        <h3>🤖 AI Career Path</h3>
+        <p id="suggestions">No suggestions available.</p>
+        <a href="/dashboard" class="btn-action">View Full Roadmap</a>
+    </div>
+
+    <div class="chart-box">
+        <h3>📊 Skills Proficiency Visualization</h3>
+        <canvas id="chart" height="100"></canvas>
+    </div>
+
+</div>
+
+<script>
+// Data Retrieval from localStorage
+const rawData = JSON.parse(localStorage.getItem("analysis_result") || "{}");
+
+// 1. RENDER SKILLS
+if(rawData.skills && rawData.skills.length > 0){
+    const container = document.getElementById("skills-container");
+    container.innerHTML = rawData.skills.map(s => `<span class="skill-tag">${s}</span>`).join("");
+} else {
+    document.getElementById("skills-container").innerText = "No skills found.";
+}
+
+// 2. RENDER JOBS
+if(rawData.jobs && rawData.jobs.length > 0){
+    const list = document.getElementById("jobs-list");
+    list.innerHTML = rawData.jobs.map(j => `
+        <li class="job-item">
+            <div>
+                <strong>${j.title}</strong><br>
+                <small style="color:#64748b;">${j.company || 'Tech Corp'}</small>
+            </div>
+            <span class="score-pill">${j.score}% Match</span>
+        </li>
+    `).join("");
+} else {
+    document.getElementById("jobs-list").innerHTML = "<li>No direct matches found.</li>";
+}
+
+// 3. RENDER SUGGESTIONS
+if(rawData.suggestions){
+    document.getElementById("suggestions").innerText = rawData.suggestions;
+}
+
+// 4. RENDER CHART
+if(rawData.skills && rawData.skills.length > 0){
+    new Chart(document.getElementById("chart"), {
+        type: "bar",
+        data: {
+            labels: rawData.skills,
+            datasets: [{
+                label: 'Proficiency %',
+                data: rawData.levels || rawData.skills.map(() => Math.floor(Math.random() * 30) + 70),
+                backgroundColor: '#8b5cf6',
+                borderRadius: 8,
+                barThickness: 30
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, max: 100, grid: { color: '#f1f5f9' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+}
+</script>
+
+</body>
+</html>

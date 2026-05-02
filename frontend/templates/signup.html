@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Signup | AI Career Navigator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass-bg: linear-gradient(135deg, #e0f2fe 0%, #f3e8ff 100%);
+            --accent-purple: #8b5cf6;
+        }
+
+        body.auth-body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--glass-bg);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .container {
+            display: flex;
+            width: 850px;
+            max-width: 95%;
+            height: 550px;
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(15px);
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .left {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 40px;
+            border-right: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .left h2 { color: #4c1d95; font-size: 28px; margin-bottom: 10px; }
+        .left p { color: #64748b; font-size: 15px; line-height: 1.5; }
+
+        .right {
+            flex: 1;
+            padding: 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: white;
+        }
+
+        .right h2 { margin-bottom: 25px; color: #1e293b; font-weight: 700; }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            outline: none;
+            box-sizing: border-box;
+            font-size: 14px;
+            transition: 0.3s;
+        }
+
+        input:focus { border-color: var(--accent-purple); box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1); }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #1e293b;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: 0.3s;
+            margin-top: 10px;
+        }
+
+        button:hover { background: #0f172a; transform: translateY(-2px); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .footer-text { margin-top: 20px; font-size: 13px; text-align: center; color: #64748b; }
+        .footer-text a { color: var(--accent-purple); text-decoration: none; font-weight: 600; }
+
+        #msg { margin-top: 15px; font-size: 14px; text-align: center; font-weight: 500; min-height: 20px; }
+    </style>
+</head>
+
+<body class="auth-body">
+
+<div class="container">
+    <div class="left">
+        <div>
+            <h2>JOIN US 💖</h2>
+            <p>Create your account and start<br>exploring AI-driven career paths.</p>
+        </div>
+    </div>
+
+    <div class="right">
+        <h2>SIGNUP</h2>
+
+        <input id="username" type="text" placeholder="Full Name">
+        <input id="email" type="email" placeholder="Email Address">
+        <input id="password" type="password" placeholder="Create Password">
+
+        <button id="signupBtn" onclick="signup()">Create Account</button>
+
+        <p id="msg"></p>
+
+        <p class="footer-text">Already have an account? <a href="/login">Log in here</a></p>
+    </div>
+</div>
+
+<script>
+async function signup() {
+    const btn = document.getElementById("signupBtn");
+    const msg = document.getElementById("msg");
+    const username = document.getElementById("username").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    // Validation
+    if (!username || !email || !password) {
+        msg.style.color = "#ef4444";
+        msg.innerText = "Please fill in all fields.";
+        return;
+    }
+
+    btn.innerText = "Creating Account...";
+    btn.disabled = true;
+    msg.innerText = "";
+
+    try {
+        // Backend URL with prefix 'auth' as defined in app.py
+        const res = await fetch("http://127.0.0.1:5000/auth/signup", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ username, email, password })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+            msg.style.color = "#10b981"; // Success Green
+            msg.innerText = data.msg || "Account created! Redirecting...";
+            
+            // Redirect to login after 1.5 seconds
+            setTimeout(() => {
+                window.location.href = "/login";
+            }, 1500);
+        } else {
+            // Error handling from backend
+            msg.style.color = "#ef4444";
+            msg.innerText = data.msg || "Signup failed.";
+            btn.innerText = "Create Account";
+            btn.disabled = false;
+        }
+    } catch (error) {
+        // Network or Server errors
+        console.error("Fetch error:", error);
+        btn.innerText = "Create Account";
+        btn.disabled = false;
+        msg.style.color = "#ef4444";
+        msg.innerText = "Server unreachable. Check terminal.";
+    }
+}
+</script>
+
+</body>
+</html>

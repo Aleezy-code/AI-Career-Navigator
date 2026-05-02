@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Resume | AI Career Navigator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass-bg: linear-gradient(135deg, #e0f2fe 0%, #f3e8ff 100%);
+            --accent-purple: #8b5cf6;
+        }
+
+        body.auth-body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--glass-bg);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .container {
+            display: flex;
+            width: 850px;
+            max-width: 95%;
+            height: 450px;
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(15px);
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .left {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 40px;
+            border-right: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .left h2 { color: #4c1d95; font-size: 28px; margin-bottom: 10px; }
+        .left p { color: #64748b; font-size: 15px; line-height: 1.5; }
+
+        .right {
+            flex: 1;
+            padding: 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: white;
+        }
+
+        .right h2 { margin-bottom: 25px; color: #1e293b; font-weight: 700; font-size: 22px; }
+
+        .file-upload-box {
+            width: 100%;
+            padding: 30px 20px;
+            background: #f8fafc;
+            border: 2px dashed #cbd5e1;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .file-upload-box:hover {
+            border-color: var(--accent-purple);
+            background: #f1f5f9;
+        }
+
+        input[type="file"] { display: none; }
+
+        .upload-icon { font-size: 30px; margin-bottom: 10px; display: block; }
+        .file-name { font-size: 13px; color: #64748b; margin-top: 5px; }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #1e293b;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: 0.3s;
+            margin-top: 25px;
+        }
+
+        button:hover { background: #0f172a; transform: translateY(-2px); }
+        button:disabled { opacity: 0.7; cursor: not-allowed; }
+
+        #status { margin-top: 20px; color: #64748b; font-size: 14px; text-align: center; font-weight: 500; }
+    </style>
+</head>
+
+<body class="auth-body">
+
+<div class="container">
+    <div class="left">
+        <div>
+            <h2>UPLOAD 📄</h2>
+            <p>Let AI analyze your resume <br>to find your perfect career path.</p>
+        </div>
+    </div>
+
+    <div class="right">
+        <h2>AI RESUME ANALYZER</h2>
+
+        <label for="file" class="file-upload-box">
+            <span class="upload-icon">📁</span>
+            <span style="font-size: 14px; color: #475569; font-weight: 600;">Click to select PDF Resume</span>
+            <div id="fileName" class="file-name">No file selected</div>
+            <input type="file" id="file" accept=".pdf" onchange="updateFileName()">
+        </label>
+
+        <button id="uploadBtn" onclick="upload()">Analyze Resume</button>
+
+        <p id="status"></p>
+    </div>
+</div>
+
+<script>
+// Authentication check
+if (!localStorage.getItem("token")) {
+    window.location.href = "/login";
+}
+
+function updateFileName() {
+    const input = document.getElementById('file');
+    const label = document.getElementById('fileName');
+    label.innerText = input.files[0] ? input.files[0].name : "No file selected";
+}
+
+async function upload() {
+    const status = document.getElementById("status");
+    const fileInput = document.getElementById("file");
+    const btn = document.getElementById("uploadBtn");
+    const token = localStorage.getItem("token");
+
+    if (!fileInput.files[0]) {
+        status.style.color = "#ef4444";
+        status.innerText = "⚠ Please select a PDF file first";
+        return;
+    }
+
+    btn.innerText = "Processing AI... ⏳";
+    btn.disabled = true;
+    status.style.color = "#8b5cf6";
+    status.innerText = "Extracting skills & matching jobs...";
+
+    try {
+        let formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+
+        // CORRECTED URL: Added /api/ prefix to match blueprint in app.py
+        let res = await fetch("http://127.0.0.1:5000/api/analyze", {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${token}` 
+            },
+            body: formData
+        });
+
+        // Safety check for non-JSON responses (prevents "Unexpected token <" error)
+        const contentType = res.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
+            throw new Error("Server error: Received HTML instead of JSON. Check backend URL.");
+        }
+
+        let data = await res.json();
+
+        if (res.ok) {
+            // Store analysis result for results/dashboard page
+            localStorage.setItem("analysis_result", JSON.stringify(data.data));
+            
+            status.style.color = "#10b981";
+            status.innerText = "Success! Redirecting to results...";
+            
+            setTimeout(() => {
+                // Changing to /result to match your app.py route
+                window.location.href = "/result";
+            }, 1500);
+        } else {
+            throw new Error(data.error || "Analysis failed");
+        }
+
+    } catch (error) {
+        console.error("Upload Error:", error);
+        btn.innerText = "Analyze Resume";
+        btn.disabled = false;
+        status.style.color = "#ef4444";
+        status.innerText = "Error: " + error.message;
+    }
+}
+</script>
+
+</body>
+</html>

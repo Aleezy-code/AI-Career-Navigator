@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | AI Career Navigator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass-bg: linear-gradient(135deg, #e0f2fe 0%, #f3e8ff 100%);
+            --accent-purple: #8b5cf6;
+        }
+
+        body.auth-body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--glass-bg);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .container {
+            display: flex;
+            width: 850px;
+            max-width: 95%;
+            height: 500px;
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(15px);
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .left {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 40px;
+            border-right: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .left h2 { color: #4c1d95; font-size: 28px; margin-bottom: 10px; }
+        .left p { color: #64748b; font-size: 15px; line-height: 1.5; }
+
+        .right {
+            flex: 1;
+            padding: 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: white;
+        }
+
+        .right h2 { margin-bottom: 25px; color: #1e293b; font-weight: 700; }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            outline: none;
+            box-sizing: border-box;
+            font-size: 14px;
+            transition: 0.3s;
+        }
+
+        input:focus { border-color: var(--accent-purple); box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1); }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #1e293b;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        button:hover { background: #0f172a; transform: translateY(-2px); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .footer-text { margin-top: 20px; font-size: 13px; text-align: center; color: #64748b; }
+        .footer-text a { color: var(--accent-purple); text-decoration: none; font-weight: 600; }
+
+        #msg { margin-top: 15px; color: #ef4444; font-size: 14px; text-align: center; font-weight: 500; }
+    </style>
+</head>
+
+<body class="auth-body">
+
+<div class="container">
+    <div class="left">
+        <div>
+            <h2>WELCOME BACK 💖</h2>
+            <p>Ready to discover your next big move? <br><b>AI Career Navigator</b> is here to help.</p>
+        </div>
+    </div>
+
+    <div class="right">
+        <h2>LOGIN</h2>
+
+        <input id="email" type="email" placeholder="Email Address">
+        <input id="password" type="password" placeholder="Password">
+
+        <button id="loginBtn" onclick="login()">Login to Dashboard</button>
+
+        <p id="msg"></p>
+
+        <p class="footer-text">Don't have an account? <a href="/signup">Sign up for free</a></p>
+    </div>
+</div>
+
+<script>
+async function login() {
+    const btn = document.getElementById("loginBtn");
+    const msg = document.getElementById("msg");
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    if (!email || !password) {
+        msg.innerText = "Please fill in all fields.";
+        return;
+    }
+
+    btn.innerText = "Authenticating...";
+    btn.disabled = true;
+    msg.innerText = "";
+
+    try {
+        const res = await fetch("http://127.0.0.1:5000/auth/login", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.token) {
+            // Save Token & User Info
+            localStorage.setItem("token", data.token);
+            if(data.user) {
+                localStorage.setItem("username", data.user.username);
+            }
+            
+            // Redirect to dashboard
+            window.location.href = "/dashboard";
+        } else {
+            msg.innerText = data.msg || "Invalid credentials. Try again.";
+            btn.innerText = "Login to Dashboard";
+            btn.disabled = false;
+        }
+    } catch (error) {
+        btn.innerText = "Login to Dashboard";
+        btn.disabled = false;
+        msg.innerText = "Connection error. Check if your Python server is running.";
+    }
+}
+</script>
+
+</body>
+</html>
